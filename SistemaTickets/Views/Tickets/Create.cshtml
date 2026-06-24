@@ -1,0 +1,157 @@
+﻿@model SistemaTickets.Models.Tickets
+
+@{
+    ViewData["Title"] = "Crear Ticket";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+
+<div class="container mt-5">
+    <div class="text-center mb-4">
+        <h3>Formulario de ticket</h3>
+    </div>
+
+    <!-- Notificación de éxito -->
+    @if (TempData["MensajeExito"] != null)
+    {
+        <div class="toast-container position-fixed bottom-0 end-0 p-3">
+            <div class="toast align-items-center text-white bg-success border-0 show" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        @TempData["MensajeExito"]
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const toastEl = document.querySelector('.toast');
+            const bsToast = new bootstrap.Toast(toastEl);
+            bsToast.show();
+        </script>
+    }
+
+    <form asp-action="Create" enctype="multipart/form-data" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="FechaResolucion" />
+
+        <div class="row">
+            <!-- Datos del ticket -->
+            <div class="col-md-7">
+                <h5>Datos del ticket</h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Nombre de la Aplicación</label>
+                    <input type="text" name="NombreAplicacion" class="form-control" placeholder="Ej. Sistema de nómina..." required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Categoría</label>
+                    <select asp-for="CategoriaId" class="form-select" asp-items="ViewBag.Categorias" required>
+                        <option value="">Seleccione una categoría</option>
+                    </select>
+                    <span asp-validation-for="CategoriaId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Descripción del problema</label>
+                    <textarea asp-for="Descripcion" class="form-control" rows="4" placeholder="Describa el problema..." required></textarea>
+                    <span asp-validation-for="Descripcion" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Prioridad</label>
+                    <select name="Prioridad" class="form-select" required>
+                        <option value="">Seleccione una prioridad</option>
+                        <option value="Crítico">Crítico</option>
+                        <option value="Importante">Importante</option>
+                        <option value="Baja">Baja</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Archivos de respaldo</label>
+                    <div class="border rounded p-4 bg-light text-center position-relative">
+                        <input type="file" name="Archivos" id="fileInput" class="form-control position-absolute top-0 start-0 opacity-0 w-100 h-100" multiple />
+                        <div>
+                            <i class="bi bi-file-earmark-plus fs-1 text-dark"></i>
+                            <p class="mb-1">Haz clic aquí o arrastra los archivos</p>
+                            <small class="text-muted">PDF, imágenes, etc.</small>
+                        </div>
+                    </div>
+
+                    <ul id="fileList" class="mt-2 list-group small"></ul>
+
+                    @if (ViewBag.ArchivosAdjuntos != null)
+                    {
+                        <div class="mt-3">
+                            <label class="form-label">Archivos cargados</label>
+                            <ul class="list-group">
+                                @foreach (var archivo in ViewBag.ArchivosAdjuntos)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <a href="@Url.Action("DescargarArchivo", "Tickets", new { id = archivo.Id })" target="_blank">@archivo.Nombre</a>
+                                        <form method="post" asp-action="EliminarArchivo" asp-controller="Tickets" class="ms-2" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este archivo?');">
+                                            <input type="hidden" name="archivoId" value="@archivo.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                <i class="bi bi-trash"></i> Eliminar
+                                            </button>
+                                        </form>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Datos personales -->
+            <div class="col-md-5">
+                <h5>Datos personales</h5>
+                <div class="border p-3 rounded">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" class="form-control" value="@ViewBag.Nombre" readonly />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" class="form-control" value="@ViewBag.Telefono" readonly />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="text" class="form-control" value="@ViewBag.Email" readonly />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <button type="submit" class="btn btn-dark px-5 py-2">Generar ticket</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById("fileInput").addEventListener("change", function () {
+            const fileList = document.getElementById("fileList");
+            fileList.innerHTML = "";
+
+            for (const file of this.files) {
+                const listItem = document.createElement("li");
+                listItem.className = "list-group-item d-flex justify-content-between align-items-center";
+                listItem.textContent = file.name;
+
+                const size = document.createElement("span");
+                size.className = "badge bg-secondary rounded-pill";
+                size.textContent = (file.size / 1024).toFixed(1) + " KB";
+
+                listItem.appendChild(size);
+                fileList.appendChild(listItem);
+            }
+        });
+    </script>
+}
